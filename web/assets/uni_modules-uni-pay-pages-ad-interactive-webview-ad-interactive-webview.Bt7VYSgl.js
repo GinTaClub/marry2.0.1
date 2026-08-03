@@ -1,0 +1,1 @@
+import{e as r,as as e,b as o}from"./index-CfPdN-Z6.js";import{_ as s}from"./_plugin-vue_export-helper.BCo6x5W8.js";const n=s({data:()=>({url:""}),onLoad(r){r&&r.url&&(this.url=decodeURIComponent(r.url))}},[["render",function(s,n,t,u,a,l){const d=e;return o(),r(d,{src:a.url},null,8,["src"])}]]);export{n as default};
