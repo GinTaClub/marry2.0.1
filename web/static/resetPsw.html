@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>密码重置</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#6B7280',
+                        danger: '#EF4444',
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .btn-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+            }
+            .card-shadow {
+                @apply shadow-lg transition-shadow duration-300;
+            }
+            .notification {
+                @apply p-4 rounded-lg mb-6 text-center hidden;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center p-4 font-sans">
+    <div class="w-full max-w-md">
+        <!-- 卡片容器 -->
+        <div class="bg-white rounded-2xl p-8 card-shadow text-center">
+            <!-- 图标和标题 -->
+            <div class="mb-6">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
+                    <i class="fa fa-key text-2xl"></i>
+                </div>
+                <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-gray-800">重置密码</h1>
+                <p class="text-secondary mt-2" id="statusText">点击按钮立即重置您的密码</p>
+            </div>
+            
+            <!-- 通知区域 -->
+            <div id="successNotification" class="notification bg-green-50 text-green-700 border border-green-200">
+                <i class="fa fa-check-circle mr-2"></i>
+                <span id="successMessage"></span>
+            </div>
+            <div id="errorNotification" class="notification bg-red-50 text-red-700 border border-red-200">
+                <i class="fa fa-exclamation-circle mr-2"></i>
+                <span id="errorMessage"></span>
+            </div>
+            
+            <!-- 重新申请链接 (默认隐藏) -->
+            <div id="reapplySection" class="hidden mb-6">
+                <a href="#" id="reapplyLink" class="text-primary hover:text-primary/80 font-medium transition-colors duration-200">
+                    点击此处重新申请密码重置
+                </a>
+            </div>
+            
+            <!-- 重置按钮 -->
+            <button id="resetBtn" class="w-full bg-primary text-white py-3 px-4 rounded-lg font-medium btn-hover focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center justify-center gap-2">
+                <span>重置密码</span>
+                <i class="fa fa-refresh"></i>
+            </button>
+            
+<!--            返回登录链接
+            <div class="text-center mt-6">
+                <a href="#" class="text-secondary hover:text-primary transition-colors duration-200">
+                    <i class="fa fa-arrow-left mr-1"></i> 返回登录
+                </a>
+            </div> -->
+        </div>
+        
+        <!-- 页脚 -->
+        <div class="text-center mt-6 text-secondary text-sm">
+            <p id='footer'></p>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const resetBtn = document.getElementById('resetBtn');
+        const statusText = document.getElementById('statusText');
+        const successNotification = document.getElementById('successNotification');
+        const errorNotification = document.getElementById('errorNotification');
+        const successMessage = document.getElementById('successMessage');
+        const errorMessage = document.getElementById('errorMessage');
+        const reapplySection = document.getElementById('reapplySection');
+        const reapplyLink = document.getElementById('reapplyLink');
+        const footer = document.getElementById('footer');
+		
+		footer.innerText = `© ${(new Date()).getFullYear()} 面团（杭州）网络科技有限公司. 保留所有权利.`
+        
+        // 基础接口URL（不含token参数）
+        const baseApiUrl = 'https://fc-mp-ee30ce95-d520-4c77-b3d5-ff9832da6b55.next.bspapp.com/marry2.0/user/ResetPsw';
+        
+        // 从URL获取参数的函数
+        function getParameterFromUrl(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+        
+        // 获取URL中的token参数
+        const token = getParameterFromUrl('token');
+        
+        // 页面加载时检查token是否存在
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!token) {
+                // 如果没有token，禁用按钮并显示错误
+                resetBtn.disabled = true;
+                resetBtn.classList.remove('bg-primary');
+                resetBtn.classList.add('bg-gray-400');
+                statusText.textContent = '缺少必要的验证信息';
+                errorMessage.textContent = '链接无效或已过期，请重新获取重置链接';
+                errorNotification.classList.remove('hidden');
+                reapplySection.classList.remove('hidden');
+            }
+        });
+        
+        // 隐藏所有通知
+        function hideAllNotifications() {
+            successNotification.classList.add('hidden');
+            errorNotification.classList.add('hidden');
+            reapplySection.classList.add('hidden');
+        }
+        
+        // 重置按钮点击事件
+        resetBtn.addEventListener('click', async function() {
+            // 如果没有token，直接返回
+            if (!token) return;
+            
+            // 隐藏所有通知
+            hideAllNotifications();
+            
+            // 禁用按钮并显示加载状态
+            this.disabled = true;
+            this.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 处理中...';
+            statusText.textContent = '正在发送重置请求...';
+            
+            try {
+                // 构建完整的接口URL（包含从URL获取的token）
+                const resetApiUrl = `${baseApiUrl}?token=${encodeURIComponent(token)}`;
+                
+                // 调用重置接口
+                const response = await fetch(resetApiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                // 解析响应
+                const result = await response.json();
+				
+				const {code, success, message } = result
+                
+                // 检查请求是否成功
+                if (success) {
+                    // 显示成功状态
+                    this.innerHTML = '<i class="fa fa-check"></i> 重置成功';
+                    this.classList.remove('bg-primary');
+                    this.classList.add('bg-green-500');
+                    statusText.textContent = message;
+                    successMessage.textContent = message || '密码重置成功！';
+                    successNotification.classList.remove('hidden');
+                } else {
+                    // 直接使用接口返回的message作为错误信息
+                    throw new Error(message || '密码重置失败，请稍后再试');
+                }
+            } catch (error) {
+                // 处理错误，直接显示错误消息
+                this.innerHTML = '<i class="fa fa-exclamation-triangle"></i> 尝试失败';
+                this.classList.remove('bg-primary');
+                this.classList.add('bg-danger');
+                statusText.textContent = error.message;
+                errorMessage.textContent = error.message;
+                errorNotification.classList.remove('hidden');
+                
+            }
+        });
+    </script>
+</body>
+</html>

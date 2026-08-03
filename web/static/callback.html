@@ -1,0 +1,23 @@
+<!-- public/callback.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>百合卷轴</title>
+</head>
+<body>
+  <script>
+    // 1. 获取微信返回的code和state（编码后的Vue路由）
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get('code');
+    const state = urlParams.get('state');
+    
+    // 2. 解码Vue哈希路由
+    const redirectPath = decodeURIComponent(state || '/');
+    
+    // 3. 拼接完整的Vue哈希路由地址并跳转
+    const vueAppUrl = `https://marry.xn--3bsx41m.com/#${redirectPath}?code=${code}`;
+    window.location.href = vueAppUrl;
+  </script>
+</body>
+</html>
